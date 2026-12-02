@@ -1,0 +1,35 @@
+.registration-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.registration-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+}
+
+.registration-form__full {
+  grid-column: 1 / -1;
+}
+
+.registration-form__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 720px) {
+  .registration-form__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .registration-form__actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}
