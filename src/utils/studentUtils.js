@@ -3,19 +3,21 @@ const PHONE_ALLOWED_CHARS_REGEX = /^[+\d\s()-]+$/;
 
 /**
  * Generates a unique student ID in the format STU-YYYY-NNN.
- * Scans existing IDs to avoid collisions even if records are out of sequence.
- * @param {Array<{ id: string }>} existingStudents
+ * Scans existing studentId values to avoid collisions even if records are out of sequence.
+ * @param {Array<{ studentId?: string, id: string | number }>} existingStudents
  * @returns {string}
  */
 export function generateUniqueStudentId(existingStudents = []) {
   const year = new Date().getFullYear();
   const prefix = `STU-${year}-`;
-  const existingIds = new Set(existingStudents.map((student) => student.id));
+  const existingIds = new Set(
+    existingStudents.map((student) => student.studentId || String(student.id))
+  );
 
   let maxSequence = 0;
-  for (const student of existingStudents) {
-    if (typeof student.id === 'string' && student.id.startsWith(prefix)) {
-      const numericPart = Number.parseInt(student.id.slice(prefix.length), 10);
+  for (const code of existingIds) {
+    if (typeof code === 'string' && code.startsWith(prefix)) {
+      const numericPart = Number.parseInt(code.slice(prefix.length), 10);
       if (!Number.isNaN(numericPart) && numericPart > maxSequence) {
         maxSequence = numericPart;
       }
@@ -72,37 +74,15 @@ export function validateStudentForm(formData, existingStudents = [], editingStud
     errors.phone = 'Phone number is required.';
   } else if (
     !PHONE_ALLOWED_CHARS_REGEX.test(phone) ||
+    phone.length > 15 ||
     phoneDigits.length < 10 ||
     phoneDigits.length > 15
   ) {
-    errors.phone = 'Please enter a valid phone number containing 10 to 15 digits.';
+    errors.phone = 'Please enter a valid phone number (10 to 15 digits, max 15 characters).';
   }
 
   if (!formData.gender) {
     errors.gender = 'Please select a gender.';
-  }
-
-  if (!formData.dob) {
-    errors.dob = 'Date of birth is required.';
-  } else {
-    const birthDate = new Date(`${formData.dob}T00:00:00`);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    if (Number.isNaN(birthDate.getTime())) {
-      errors.dob = 'Please enter a valid date of birth.';
-    } else if (birthDate >= today) {
-      errors.dob = 'Date of birth must be in the past.';
-    } else {
-      const minAgeCutoff = new Date(
-        today.getFullYear() - 14,
-        today.getMonth(),
-        today.getDate()
-      );
-      if (birthDate > minAgeCutoff) {
-        errors.dob = 'Student must be at least 14 years old.';
-      }
-    }
   }
 
   if (!formData.department) {
@@ -136,7 +116,7 @@ export function filterStudents(students = [], searchQuery = '') {
   }
 
   return students.filter((student) =>
-    [student.id, student.name, student.email]
+    [student.studentId, student.id != null ? String(student.id) : '', student.name, student.email]
       .filter(Boolean)
       .some((field) => field.toLowerCase().includes(normalizedQuery))
   );

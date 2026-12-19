@@ -1,14 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { DashboardLayout } from './components/layout';
-import { STORAGE_KEYS } from './constants/storageKeys';
-import { SAMPLE_STUDENTS } from './data/sampleStudents';
-import { useLocalStorage } from './hooks/useLocalStorage';
 import { DashboardPage } from './pages/DashboardPage';
 import {
-  createStudentRecord,
-  deleteStudentRecord,
-  updateStudentRecord,
-} from './utils/studentUtils';
+  createStudent,
+  deleteStudent,
+  fetchStudents,
+  updateStudent,
+} from './services/studentApi';
 
 const VIEW_HEADERS = {
   dashboard: {
@@ -35,27 +33,48 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [editingStudent, setEditingStudent] = useState(null);
   const [feedbackBanner, setFeedbackBanner] = useState(null);
-  const [students, setStudents] = useLocalStorage(STORAGE_KEYS.STUDENTS, SAMPLE_STUDENTS);
+  const [students, setStudents] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+
+  const loadStudents = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError(null);
+    try {
+      const records = await fetchStudents();
+      setStudents(records);
+    } catch (error) {
+      setLoadError(error.message || 'Failed to load student records.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const sampleById = new Map(SAMPLE_STUDENTS.map((item) => [item.id, item]));
-    setStudents((prevStudents) => {
-      let changed = false;
-      const next = prevStudents.map((student) => {
-        const sample = sampleById.get(student.id);
-        if (sample && (!student.dob || !student.address)) {
-          changed = true;
-          return {
-            ...student,
-            dob: student.dob || sample.dob,
-            address: student.address || sample.address,
-          };
+    let isActive = true;
+
+    fetchStudents()
+      .then((records) => {
+        if (isActive) {
+          setStudents(records);
+          setLoadError(null);
         }
-        return student;
+      })
+      .catch((error) => {
+        if (isActive) {
+          setLoadError(error.message || 'Failed to load student records.');
+        }
+      })
+      .finally(() => {
+        if (isActive) {
+          setIsLoading(false);
+        }
       });
-      return changed ? next : prevStudents;
-    });
-  }, [setStudents]);
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   const headerKey = editingStudent ? 'edit-student' : activeView;
   const currentHeader = VIEW_HEADERS[headerKey] || VIEW_HEADERS.dashboard;
@@ -73,8 +92,10 @@ export default function App() {
     }
   };
 
-  const handleRegisterStudent = (newStudent) => {
-    setStudents((prevStudents) => createStudentRecord(prevStudents, newStudent));
+  const handleRegisterStudent = async (newStudent) => {
+    const savedStudent = await createStudent(newStudent);
+    await loadStudents();
+    return savedStudent;
   };
 
   const handleStartEdit = (student) => {
@@ -83,15 +104,17 @@ export default function App() {
     setFeedbackBanner(null);
   };
 
-  const handleUpdateStudent = (updatedStudent) => {
-    setStudents((prevStudents) => updateStudentRecord(prevStudents, updatedStudent));
+  const handleUpdateStudent = async (updatedStudent) => {
+    const savedStudent = await updateStudent(updatedStudent.id, updatedStudent);
+    await loadStudents();
     setEditingStudent(null);
     setActiveView(returnView);
     setFeedbackBanner({
       variant: 'success',
       title: 'Student record updated',
-      message: `${updatedStudent.name} (${updatedStudent.id}) was updated and saved to localStorage.`,
+      message: `${savedStudent.name} (${savedStudent.studentId}) was updated in MySQL.`,
     });
+    return savedStudent;
   };
 
   const handleCancelEdit = () => {
@@ -99,13 +122,22 @@ export default function App() {
     setActiveView(returnView);
   };
 
-  const handleDeleteStudent = (student) => {
-    setStudents((prevStudents) => deleteStudentRecord(prevStudents, student.id));
-    setFeedbackBanner({
-      variant: 'success',
-      title: 'Student record deleted',
-      message: `${student.name} (${student.id}) was removed from student records.`,
-    });
+  const handleDeleteStudent = async (student) => {
+    try {
+      await deleteStudent(student.id);
+      await loadStudents();
+      setFeedbackBanner({
+        variant: 'success',
+        title: 'Student record deleted',
+        message: `${student.name} (${student.studentId || student.id}) was removed from MySQL.`,
+      });
+    } catch (error) {
+      setFeedbackBanner({
+        variant: 'error',
+        title: 'Failed to delete student',
+        message: error.message || 'Could not delete the student record.',
+      });
+    }
   };
 
   return (
@@ -120,6 +152,9 @@ export default function App() {
       <DashboardPage
         activeView={activeView}
         students={students}
+        isLoading={isLoading}
+        loadError={loadError}
+        onRetryLoad={loadStudents}
         searchQuery={searchQuery}
         onClearSearch={() => setSearchQuery('')}
         editingStudent={editingStudent}

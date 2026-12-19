@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, UserPlus } from 'lucide-react';
+import { ArrowLeft, RefreshCw, UserPlus } from 'lucide-react';
 import { Alert, Button, Card, ConfirmDialog } from '../components/common';
 import {
   StudentDetailsModal,
@@ -16,6 +16,9 @@ import './DashboardPage.css';
 export function DashboardPage({
   activeView,
   students,
+  isLoading = false,
+  loadError = null,
+  onRetryLoad,
   searchQuery,
   onClearSearch,
   editingStudent,
@@ -30,22 +33,24 @@ export function DashboardPage({
 }) {
   const [viewingStudent, setViewingStudent] = useState(null);
   const [studentToDelete, setStudentToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const filteredStudents = filterStudents(students, searchQuery);
   const isEditing = Boolean(editingStudent);
 
   if (activeView === 'add-student' || isEditing) {
+    const editingDisplayId = editingStudent?.studentId || editingStudent?.id;
     return (
       <div className="dashboard-page">
         <div className="dashboard-page__topbar">
           <div>
             <h2 className="dashboard-page__heading">
-              {isEditing ? `Edit Student (${editingStudent.id})` : 'Student Registration'}
+              {isEditing ? `Edit Student (${editingDisplayId})` : 'Student Registration'}
             </h2>
             <p className="dashboard-page__subheading">
               {isEditing
-                ? 'Update student information below and save changes to localStorage.'
-                : 'Register a new student record and persist it in localStorage.'}
+                ? 'Update student information below and save changes to MySQL.'
+                : 'Register a new student record and save it to MySQL.'}
             </p>
           </div>
           <Button
@@ -81,12 +86,17 @@ export function DashboardPage({
     </Button>
   );
 
-  const handleConfirmDelete = () => {
-    if (!studentToDelete) {
+  const handleConfirmDelete = async () => {
+    if (!studentToDelete || isDeleting) {
       return;
     }
-    onDeleteStudent(studentToDelete);
-    setStudentToDelete(null);
+    setIsDeleting(true);
+    try {
+      await onDeleteStudent(studentToDelete);
+    } finally {
+      setIsDeleting(false);
+      setStudentToDelete(null);
+    }
   };
 
   return (
@@ -100,16 +110,43 @@ export function DashboardPage({
         />
       )}
 
+      {loadError && (
+        <Alert
+          variant="error"
+          title="Unable to load student records"
+          message={loadError}
+        />
+      )}
+
       {activeView === 'dashboard' && <StudentStats students={students} />}
 
       <Card
         title={activeView === 'students' ? 'All Students' : 'Recent & Enrolled Students'}
-        subtitle={`Showing ${filteredStudents.length} of ${students.length} records`}
-        headerAction={addStudentButton}
+        subtitle={
+          isLoading
+            ? 'Loading student records from MySQL...'
+            : `Showing ${filteredStudents.length} of ${students.length} records`
+        }
+        headerAction={
+          loadError ? (
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <Button variant="secondary" onClick={onRetryLoad}>
+                <RefreshCw size={16} />
+                <span>Retry</span>
+              </Button>
+              {addStudentButton}
+            </div>
+          ) : (
+            addStudentButton
+          )
+        }
         noPadding
       >
         <StudentTable
           students={filteredStudents}
+          isLoading={isLoading}
+          loadError={loadError}
+          onRetryLoad={onRetryLoad}
           searchQuery={searchQuery}
           onClearSearch={onClearSearch}
           onView={setViewingStudent}
@@ -129,12 +166,14 @@ export function DashboardPage({
         title="Delete Student Record"
         message={
           studentToDelete
-            ? `Are you sure you want to delete ${studentToDelete.name} (${studentToDelete.id})? This action cannot be undone.`
+            ? `Are you sure you want to delete ${studentToDelete.name} (${
+                studentToDelete.studentId || studentToDelete.id
+              })? This action cannot be undone.`
             : ''
         }
-        confirmLabel="Delete Student"
+        confirmLabel={isDeleting ? 'Deleting...' : 'Delete Student'}
         onConfirm={handleConfirmDelete}
-        onCancel={() => setStudentToDelete(null)}
+        onCancel={() => !isDeleting && setStudentToDelete(null)}
       />
     </div>
   );

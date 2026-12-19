@@ -4,24 +4,19 @@ import {
   ACADEMIC_YEAR_OPTIONS,
   DEPARTMENT_OPTIONS,
   GENDER_OPTIONS,
-  STATUS_OPTIONS,
 } from '../../constants/studentOptions';
 import { generateUniqueStudentId, validateStudentForm } from '../../utils/studentUtils';
 import { Alert, Button, Input, Select, Textarea } from '../common';
 import './StudentRegistrationForm.css';
-
-const TODAY_ISO = new Date().toISOString().split('T')[0];
 
 const INITIAL_FORM_DATA = {
   name: '',
   email: '',
   phone: '',
   gender: '',
-  dob: '',
   department: '',
   year: '',
   address: '',
-  status: 'Active',
 };
 
 function buildFormState(student) {
@@ -34,11 +29,9 @@ function buildFormState(student) {
     email: student.email || '',
     phone: student.phone || '',
     gender: student.gender || '',
-    dob: student.dob || '',
     department: student.department || '',
     year: student.year || '',
     address: student.address || '',
-    status: student.status || 'Active',
   };
 }
 
@@ -55,10 +48,12 @@ export function StudentRegistrationForm({
   const isEditMode = Boolean(initialStudent);
   const [formData, setFormData] = useState(() => buildFormState(initialStudent));
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [successInfo, setSuccessInfo] = useState(null);
 
   const studentId = isEditMode
-    ? initialStudent.id
+    ? initialStudent.studentId || initialStudent.id
     : generateUniqueStudentId(existingStudents);
   const hasErrors = Object.keys(errors).length > 0;
 
@@ -81,12 +76,14 @@ export function StudentRegistrationForm({
   const handleCancel = () => {
     setFormData(INITIAL_FORM_DATA);
     setErrors({});
+    setSubmitError(null);
     setSuccessInfo(null);
     onCancel?.();
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    setSubmitError(null);
 
     const validationErrors = validateStudentForm(
       formData,
@@ -100,47 +97,51 @@ export function StudentRegistrationForm({
       return;
     }
 
-    if (isEditMode) {
-      const updatedStudent = {
-        ...initialStudent,
+    setIsSubmitting(true);
+    try {
+      if (isEditMode) {
+        const updatedStudent = {
+          id: initialStudent.id,
+          studentId,
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
+          gender: formData.gender,
+          department: formData.department,
+          year: formData.year,
+          address: formData.address.trim(),
+        };
+
+        await onUpdateStudent?.(updatedStudent);
+        return;
+      }
+
+      const newStudent = {
+        studentId,
         name: formData.name.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim(),
         gender: formData.gender,
-        dob: formData.dob,
         department: formData.department,
         year: formData.year,
         address: formData.address.trim(),
-        status: formData.status || initialStudent.status || 'Active',
       };
 
-      onUpdateStudent?.(updatedStudent);
-      return;
+      const savedStudent = await onRegisterStudent?.(newStudent);
+      setFormData(INITIAL_FORM_DATA);
+      setErrors({});
+      setSuccessInfo({
+        id: savedStudent?.studentId || newStudent.studentId,
+        name: savedStudent?.name || newStudent.name,
+      });
+      window.scrollTo?.({ top: 0, behavior: 'smooth' });
+    } catch (error) {
+      setSubmitError(error.message || 'Failed to save student record.');
+      setSuccessInfo(null);
+      window.scrollTo?.({ top: 0, behavior: 'smooth' });
+    } finally {
+      setIsSubmitting(false);
     }
-
-    const newStudent = {
-      id: studentId,
-      name: formData.name.trim(),
-      email: formData.email.trim(),
-      phone: formData.phone.trim(),
-      gender: formData.gender,
-      dob: formData.dob,
-      department: formData.department,
-      year: formData.year,
-      address: formData.address.trim(),
-      status: 'Active',
-      isRecent: true,
-      registeredAt: new Date().toISOString(),
-    };
-
-    onRegisterStudent?.(newStudent);
-    setFormData(INITIAL_FORM_DATA);
-    setErrors({});
-    setSuccessInfo({
-      id: newStudent.id,
-      name: newStudent.name,
-    });
-    window.scrollTo?.({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -149,8 +150,17 @@ export function StudentRegistrationForm({
         <Alert
           variant="success"
           title="Student registered successfully"
-          message={`${successInfo.name} (${successInfo.id}) has been added and saved to localStorage.`}
+          message={`${successInfo.name} (${successInfo.id}) has been saved to MySQL.`}
           onClose={() => setSuccessInfo(null)}
+        />
+      )}
+
+      {submitError && (
+        <Alert
+          variant="error"
+          title="Unable to save student"
+          message={submitError}
+          onClose={() => setSubmitError(null)}
         />
       )}
 
@@ -218,17 +228,6 @@ export function StudentRegistrationForm({
           error={errors.gender}
         />
 
-        <Input
-          name="dob"
-          label="Date of Birth"
-          type="date"
-          max={TODAY_ISO}
-          value={formData.dob}
-          onChange={handleChange}
-          required
-          error={errors.dob}
-        />
-
         <Select
           name="department"
           label="Department"
@@ -251,17 +250,6 @@ export function StudentRegistrationForm({
           error={errors.year}
         />
 
-        {isEditMode && (
-          <Select
-            name="status"
-            label="Enrollment Status"
-            value={formData.status}
-            onChange={handleChange}
-            options={STATUS_OPTIONS}
-            placeholder="Select status"
-          />
-        )}
-
         <div className="registration-form__full">
           <Textarea
             name="address"
@@ -276,12 +264,20 @@ export function StudentRegistrationForm({
       </div>
 
       <div className="registration-form__actions">
-        <Button type="button" variant="secondary" onClick={handleCancel}>
+        <Button type="button" variant="secondary" onClick={handleCancel} disabled={isSubmitting}>
           Cancel
         </Button>
-        <Button type="submit" variant="primary">
+        <Button type="submit" variant="primary" disabled={isSubmitting}>
           {isEditMode ? <Save size={16} /> : <UserPlus size={16} />}
-          <span>{isEditMode ? 'Save Changes' : 'Register Student'}</span>
+          <span>
+            {isSubmitting
+              ? isEditMode
+                ? 'Saving...'
+                : 'Registering...'
+              : isEditMode
+                ? 'Save Changes'
+                : 'Register Student'}
+          </span>
         </Button>
       </div>
     </form>

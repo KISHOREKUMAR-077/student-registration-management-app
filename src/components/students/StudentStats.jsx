@@ -5,13 +5,14 @@ import './StudentStats.css';
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 function isRecentlyRegistered(student) {
-  if (student.registeredAt) {
-    const timestamp = Date.parse(student.registeredAt);
-    if (!Number.isNaN(timestamp)) {
-      return Date.now() - timestamp <= SEVEN_DAYS_MS;
-    }
+  if (!student.createdAt) {
+    return false;
   }
-  return Boolean(student.isRecent);
+  const timestamp = Date.parse(student.createdAt);
+  if (Number.isNaN(timestamp)) {
+    return false;
+  }
+  return Date.now() - timestamp <= SEVEN_DAYS_MS;
 }
 
 /**
@@ -28,7 +29,7 @@ export function StudentStats({ students }) {
       <StatCard
         label="Total Students"
         value={totalStudents}
-        hint="Saved in localStorage"
+        hint="Saved in MySQL"
         icon={Users}
         tone="primary"
       />

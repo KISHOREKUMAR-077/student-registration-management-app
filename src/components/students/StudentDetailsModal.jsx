@@ -1,14 +1,23 @@
-import { Badge, Button, Modal } from '../common';
+import { Button, Modal } from '../common';
 import './StudentDetailsModal.css';
 
-const STATUS_VARIANTS = {
-  Active: 'success',
-  Pending: 'warning',
-  Inactive: 'danger',
-};
+function formatRegisteredDate(createdAt) {
+  if (!createdAt) {
+    return '—';
+  }
+  const parsed = new Date(createdAt);
+  if (Number.isNaN(parsed.getTime())) {
+    return '—';
+  }
+  return parsed.toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
 
 /**
- * Read-only modal showing full student profile details.
+ * Read-only modal showing full student profile details from MySQL.
  */
 export function StudentDetailsModal({ student, onClose, onEdit }) {
   return (
@@ -40,15 +49,13 @@ export function StudentDetailsModal({ student, onClose, onEdit }) {
         <div className="student-details__grid">
           <div className="student-details__item">
             <span className="student-details__label">Student ID</span>
-            <span className="student-details__value">{student.id}</span>
+            <span className="student-details__value">{student.studentId || student.id}</span>
           </div>
           <div className="student-details__item">
-            <span className="student-details__label">Status</span>
-            <div>
-              <Badge variant={STATUS_VARIANTS[student.status] || 'neutral'}>
-                {student.status}
-              </Badge>
-            </div>
+            <span className="student-details__label">Registered On</span>
+            <span className="student-details__value">
+              {formatRegisteredDate(student.createdAt)}
+            </span>
           </div>
           <div className="student-details__item">
             <span className="student-details__label">Full Name</span>
@@ -67,16 +74,12 @@ export function StudentDetailsModal({ student, onClose, onEdit }) {
             <span className="student-details__value">{student.gender || '—'}</span>
           </div>
           <div className="student-details__item">
-            <span className="student-details__label">Date of Birth</span>
-            <span className="student-details__value">{student.dob || '—'}</span>
-          </div>
-          <div className="student-details__item">
             <span className="student-details__label">Department</span>
-            <span className="student-details__value">{student.department}</span>
+            <span className="student-details__value">{student.department || '—'}</span>
           </div>
           <div className="student-details__item">
             <span className="student-details__label">Academic Year</span>
-            <span className="student-details__value">{student.year}</span>
+            <span className="student-details__value">{student.year || '—'}</span>
           </div>
           <div className="student-details__item student-details__item--full">
             <span className="student-details__label">Address</span>
