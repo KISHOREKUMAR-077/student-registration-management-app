@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, RefreshCw, UserPlus } from 'lucide-react';
 import { Alert, Button, Card, ConfirmDialog } from '../components/common';
+import { DocumentsPage } from '../components/documents';
 import {
   StudentDetailsModal,
   StudentRegistrationForm,
@@ -11,11 +12,12 @@ import { filterStudents } from '../utils/studentUtils';
 import './DashboardPage.css';
 
 /**
- * Main admin dashboard page supporting Read, Create, Update, Delete, and Search.
+ * Main admin dashboard page supporting Student CRUD, Search, and Document Management.
  */
 export function DashboardPage({
   activeView,
   students,
+  documentStats = null,
   isLoading = false,
   loadError = null,
   onRetryLoad,
@@ -30,13 +32,28 @@ export function DashboardPage({
   onUpdateStudent,
   onCancelEdit,
   onDeleteStudent,
+  currentUser,
+  onLoginSuccess,
+  onDocumentsMutated,
 }) {
   const [viewingStudent, setViewingStudent] = useState(null);
+  const [detailsInitialTab, setDetailsInitialTab] = useState('profile');
   const [studentToDelete, setStudentToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const filteredStudents = filterStudents(students, searchQuery);
   const isEditing = Boolean(editingStudent);
+
+  if (activeView === 'documents' && !isEditing) {
+    return (
+      <DocumentsPage
+        students={students}
+        currentUser={currentUser}
+        onLoginSuccess={onLoginSuccess}
+        onDocumentsMutated={onDocumentsMutated}
+      />
+    );
+  }
 
   if (activeView === 'add-student' || isEditing) {
     const editingDisplayId = editingStudent?.studentId || editingStudent?.id;
@@ -99,6 +116,11 @@ export function DashboardPage({
     }
   };
 
+  const openStudentModal = (student, tab = 'profile') => {
+    setDetailsInitialTab(tab);
+    setViewingStudent(student);
+  };
+
   return (
     <div className="dashboard-page">
       {feedbackBanner && (
@@ -118,7 +140,9 @@ export function DashboardPage({
         />
       )}
 
-      {activeView === 'dashboard' && <StudentStats students={students} />}
+      {activeView === 'dashboard' && (
+        <StudentStats students={students} documentStats={documentStats} />
+      )}
 
       <Card
         title={activeView === 'students' ? 'All Students' : 'Recent & Enrolled Students'}
@@ -149,7 +173,8 @@ export function DashboardPage({
           onRetryLoad={onRetryLoad}
           searchQuery={searchQuery}
           onClearSearch={onClearSearch}
-          onView={setViewingStudent}
+          onView={(student) => openStudentModal(student, 'profile')}
+          onOpenDocuments={(student) => openStudentModal(student, 'documents')}
           onEdit={onStartEdit}
           onDelete={setStudentToDelete}
         />
@@ -157,8 +182,12 @@ export function DashboardPage({
 
       <StudentDetailsModal
         student={viewingStudent}
+        initialTab={detailsInitialTab}
         onClose={() => setViewingStudent(null)}
         onEdit={onStartEdit}
+        currentUser={currentUser}
+        onLoginSuccess={onLoginSuccess}
+        onDocumentsMutated={onDocumentsMutated}
       />
 
       <ConfirmDialog

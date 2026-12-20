@@ -10,6 +10,16 @@ const {
   validateStudentIdParam,
   validateStudentBody,
 } = require('../middleware/validateStudent');
+const {
+  uploadStudentDocuments,
+  getStudentDocuments,
+} = require('../controllers/documentController');
+const {
+  authenticate,
+  authorizeRoles,
+  authorizeStudentDocumentRead,
+} = require('../middleware/authMiddleware');
+const { uploadDocumentFiles } = require('../middleware/uploadDocument');
 
 const router = express.Router();
 
@@ -27,5 +37,22 @@ router.put('/:id', validateStudentIdParam, validateStudentBody, updateStudent);
 
 // DELETE /api/students/:id - Delete a student
 router.delete('/:id', validateStudentIdParam, deleteStudent);
+
+// POST /api/students/:id/documents - Upload one or more student documents (Admin only)
+router.post(
+  '/:id/documents',
+  authenticate,
+  authorizeRoles('admin'),
+  uploadDocumentFiles,
+  uploadStudentDocuments
+);
+
+// GET /api/students/:id/documents - List documents for a student (Admin or owning Student)
+router.get(
+  '/:id/documents',
+  authenticate,
+  authorizeStudentDocumentRead,
+  getStudentDocuments
+);
 
 module.exports = router;

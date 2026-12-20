@@ -1,0 +1,57 @@
+.doc-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.doc-preview__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+.doc-preview__security {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.doc-preview__loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 240px;
+  color: var(--color-text-muted);
+}
+
+.doc-preview__viewport {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.doc-preview__image {
+  max-width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+}
+
+.doc-preview__pdf {
+  width: 100%;
+  height: 62vh;
+  border: none;
+}

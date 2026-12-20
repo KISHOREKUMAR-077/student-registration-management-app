@@ -13,6 +13,9 @@ export function DashboardLayout({
   subtitle,
   searchQuery,
   onSearchChange,
+  currentUser,
+  onOpenLogin,
+  onLogout,
   children,
 }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -33,6 +36,9 @@ export function DashboardLayout({
           onSearchChange={onSearchChange}
           onMenuClick={() => setIsSidebarOpen(true)}
           isSidebarOpen={isSidebarOpen}
+          currentUser={currentUser}
+          onOpenLogin={onOpenLogin}
+          onLogout={onLogout}
         />
         <main className="layout__content">{children}</main>
       </div>

@@ -1,4 +1,7 @@
+import { useState } from 'react';
+import { FileText, User } from 'lucide-react';
 import { Button, Modal } from '../common';
+import { StudentDocumentsTab } from '../documents';
 import './StudentDetailsModal.css';
 
 function formatRegisteredDate(createdAt) {
@@ -16,36 +19,45 @@ function formatRegisteredDate(createdAt) {
   });
 }
 
-/**
- * Read-only modal showing full student profile details from MySQL.
- */
-export function StudentDetailsModal({ student, onClose, onEdit }) {
+function StudentDetailsContent({
+  student,
+  initialTab,
+  currentUser,
+  onLoginSuccess,
+  onDocumentsMutated,
+}) {
+  const [activeTab, setActiveTab] = useState(initialTab || 'profile');
+
   return (
-    <Modal
-      isOpen={Boolean(student)}
-      title="Student Profile"
-      onClose={onClose}
-      wide
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Close
-          </Button>
-          {student && (
-            <Button
-              variant="primary"
-              onClick={() => {
-                onClose();
-                onEdit?.(student);
-              }}
-            >
-              Edit Student
-            </Button>
-          )}
-        </>
-      }
-    >
-      {student && (
+    <div className="student-details">
+      <div className="student-details__tabs" role="tablist" aria-label="Student profile sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'profile'}
+          className={`student-details__tab ${
+            activeTab === 'profile' ? 'student-details__tab--active' : ''
+          }`.trim()}
+          onClick={() => setActiveTab('profile')}
+        >
+          <User size={15} />
+          <span>Profile Overview</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'documents'}
+          className={`student-details__tab ${
+            activeTab === 'documents' ? 'student-details__tab--active' : ''
+          }`.trim()}
+          onClick={() => setActiveTab('documents')}
+        >
+          <FileText size={15} />
+          <span>Documents</span>
+        </button>
+      </div>
+
+      {activeTab === 'profile' ? (
         <div className="student-details__grid">
           <div className="student-details__item">
             <span className="student-details__label">Student ID</span>
@@ -86,6 +98,64 @@ export function StudentDetailsModal({ student, onClose, onEdit }) {
             <span className="student-details__value">{student.address || '—'}</span>
           </div>
         </div>
+      ) : (
+        <StudentDocumentsTab
+          student={student}
+          currentUser={currentUser}
+          onLoginSuccess={onLoginSuccess}
+          onDocumentsMutated={onDocumentsMutated}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Read-only modal showing full student profile details and integrated Documents tab.
+ */
+export function StudentDetailsModal({
+  student,
+  initialTab = 'profile',
+  onClose,
+  onEdit,
+  currentUser,
+  onLoginSuccess,
+  onDocumentsMutated,
+}) {
+  return (
+    <Modal
+      isOpen={Boolean(student)}
+      title={student ? `${student.name} (${student.studentId || student.id})` : 'Student Profile'}
+      onClose={onClose}
+      wide
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+          {student && (
+            <Button
+              variant="primary"
+              onClick={() => {
+                onClose();
+                onEdit?.(student);
+              }}
+            >
+              Edit Student
+            </Button>
+          )}
+        </>
+      }
+    >
+      {student && (
+        <StudentDetailsContent
+          key={`${student.id}-${initialTab}`}
+          student={student}
+          initialTab={initialTab}
+          currentUser={currentUser}
+          onLoginSuccess={onLoginSuccess}
+          onDocumentsMutated={onDocumentsMutated}
+        />
       )}
     </Modal>
   );

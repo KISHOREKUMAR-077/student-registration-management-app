@@ -1,8 +1,20 @@
-import { Menu, Search, X } from 'lucide-react';
+import { LogIn, LogOut, Menu, Search, X } from 'lucide-react';
+import { Button } from '../common';
 import './Header.css';
 
+function getInitials(name = '') {
+  return (
+    name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join('') || 'GU'
+  );
+}
+
 /**
- * Top application bar featuring title, search bar, and admin profile section.
+ * Top application bar featuring title, search bar, and authenticated session controls.
  */
 export function Header({
   title,
@@ -11,6 +23,9 @@ export function Header({
   onSearchChange,
   onMenuClick,
   isSidebarOpen = false,
+  currentUser = null,
+  onOpenLogin,
+  onLogout,
 }) {
   return (
     <header className="header">
@@ -55,13 +70,28 @@ export function Header({
         </div>
 
         <div className="header__profile">
-          <div className="header__avatar" aria-hidden="true">
-            AD
-          </div>
-          <div className="header__profile-info">
-            <span className="header__profile-name">Admin User</span>
-            <span className="header__profile-role">Academic Office</span>
-          </div>
+          {currentUser ? (
+            <>
+              <div className="header__avatar" aria-hidden="true">
+                {getInitials(currentUser.name)}
+              </div>
+              <div className="header__profile-info">
+                <span className="header__profile-name">{currentUser.name}</span>
+                <span className="header__profile-role">
+                  {currentUser.role === 'admin' ? 'Administrator' : 'Student Account'}
+                </span>
+              </div>
+              <Button variant="secondary" size="sm" onClick={onLogout}>
+                <LogOut size={14} />
+                <span>Sign Out</span>
+              </Button>
+            </>
+          ) : (
+            <Button variant="primary" size="sm" onClick={onOpenLogin}>
+              <LogIn size={14} />
+              <span>Admin Sign In</span>
+            </Button>
+          )}
         </div>
       </div>
     </header>

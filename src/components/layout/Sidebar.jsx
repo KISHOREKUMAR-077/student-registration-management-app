@@ -63,8 +63,8 @@ export function Sidebar({ activeView, onSelectView, isOpen, onClose }) {
         </nav>
 
         <div className="sidebar__footer">
-          <p>Week 2 Module</p>
-          <p>Admin Dashboard</p>
+          <p>EduManage Full-Stack</p>
+          <p>Students & Documents</p>
         </div>
       </aside>
     </>

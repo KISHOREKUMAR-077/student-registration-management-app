@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, UserPlus } from 'lucide-react';
+import { FileText, LayoutDashboard, UserPlus, Users } from 'lucide-react';
 
 export const NAV_ITEMS = [
   {
@@ -10,6 +10,11 @@ export const NAV_ITEMS = [
     id: 'students',
     label: 'Students',
     icon: Users,
+  },
+  {
+    id: 'documents',
+    label: 'Documents',
+    icon: FileText,
   },
   {
     id: 'add-student',

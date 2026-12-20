@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { LoginModal } from './components/auth/LoginModal';
 import { DashboardLayout } from './components/layout';
 import { DashboardPage } from './pages/DashboardPage';
+import { fetchCurrentUser, logoutUser } from './services/authApi';
+import { fetchDocumentStats } from './services/documentApi';
 import {
   createStudent,
   deleteStudent,
@@ -16,6 +19,10 @@ const VIEW_HEADERS = {
   students: {
     title: 'Student Management System',
     subtitle: 'Student Directory & Records',
+  },
+  documents: {
+    title: 'Student Management System',
+    subtitle: 'Student Document Management',
   },
   'add-student': {
     title: 'Student Management System',
@@ -36,6 +43,9 @@ export default function App() {
   const [students, setStudents] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [documentStats, setDocumentStats] = useState(null);
 
   const loadStudents = useCallback(async () => {
     setIsLoading(true);
@@ -47,6 +57,19 @@ export default function App() {
       setLoadError(error.message || 'Failed to load student records.');
     } finally {
       setIsLoading(false);
+    }
+  }, []);
+
+  const loadDocumentStats = useCallback(async (user) => {
+    if (user?.role !== 'admin') {
+      setDocumentStats(null);
+      return;
+    }
+    try {
+      const stats = await fetchDocumentStats();
+      setDocumentStats(stats);
+    } catch {
+      setDocumentStats(null);
     }
   }, []);
 
@@ -71,6 +94,21 @@ export default function App() {
         }
       });
 
+    fetchCurrentUser()
+      .then((user) => {
+        if (isActive && user) {
+          setCurrentUser(user);
+          if (user.role === 'admin') {
+            fetchDocumentStats()
+              .then((stats) => {
+                if (isActive) setDocumentStats(stats);
+              })
+              .catch(() => {});
+          }
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isActive = false;
     };
@@ -92,9 +130,21 @@ export default function App() {
     }
   };
 
+  const handleLoginSuccess = (user) => {
+    setCurrentUser(user);
+    loadDocumentStats(user);
+  };
+
+  const handleLogout = () => {
+    logoutUser();
+    setCurrentUser(null);
+    setDocumentStats(null);
+  };
+
   const handleRegisterStudent = async (newStudent) => {
     const savedStudent = await createStudent(newStudent);
     await loadStudents();
+    loadDocumentStats(currentUser);
     return savedStudent;
   };
 
@@ -126,6 +176,7 @@ export default function App() {
     try {
       await deleteStudent(student.id);
       await loadStudents();
+      loadDocumentStats(currentUser);
       setFeedbackBanner({
         variant: 'success',
         title: 'Student record deleted',
@@ -148,10 +199,14 @@ export default function App() {
       subtitle={currentHeader.subtitle}
       searchQuery={searchQuery}
       onSearchChange={handleSearchChange}
+      currentUser={currentUser}
+      onOpenLogin={() => setIsLoginModalOpen(true)}
+      onLogout={handleLogout}
     >
       <DashboardPage
         activeView={activeView}
         students={students}
+        documentStats={documentStats}
         isLoading={isLoading}
         loadError={loadError}
         onRetryLoad={loadStudents}
@@ -166,6 +221,15 @@ export default function App() {
         onUpdateStudent={handleUpdateStudent}
         onCancelEdit={handleCancelEdit}
         onDeleteStudent={handleDeleteStudent}
+        currentUser={currentUser}
+        onLoginSuccess={handleLoginSuccess}
+        onDocumentsMutated={() => loadDocumentStats(currentUser)}
+      />
+
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        onLoginSuccess={handleLoginSuccess}
       />
     </DashboardLayout>
   );

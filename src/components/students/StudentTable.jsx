@@ -1,4 +1,4 @@
-import { AlertCircle, Eye, Loader2, Pencil, RefreshCw, SearchX, Trash2 } from 'lucide-react';
+import { AlertCircle, Eye, FolderOpen, Loader2, Pencil, RefreshCw, SearchX, Trash2 } from 'lucide-react';
 import { Button } from '../common';
 import './StudentTable.css';
 
@@ -22,6 +22,7 @@ export function StudentTable({
   searchQuery = '',
   onClearSearch,
   onView,
+  onOpenDocuments,
   onEdit,
   onDelete,
 }) {
@@ -116,6 +117,15 @@ export function StudentTable({
                       <button
                         type="button"
                         className="student-table__action-btn"
+                        title="Student documents"
+                        aria-label={`Documents for ${student.name}`}
+                        onClick={() => onOpenDocuments?.(student)}
+                      >
+                        <FolderOpen size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="student-table__action-btn"
                         title="Edit student"
                         aria-label={`Edit ${student.name}`}
                         onClick={() => onEdit?.(student)}
@@ -180,6 +190,10 @@ export function StudentTable({
                 <Button variant="secondary" size="sm" onClick={() => onView?.(student)}>
                   <Eye size={14} />
                   <span>View</span>
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => onOpenDocuments?.(student)}>
+                  <FolderOpen size={14} />
+                  <span>Docs</span>
                 </Button>
                 <Button variant="secondary" size="sm" onClick={() => onEdit?.(student)}>
                   <Pencil size={14} />
