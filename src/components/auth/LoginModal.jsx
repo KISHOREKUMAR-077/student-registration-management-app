@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Lock, LogIn } from 'lucide-react';
+import { Eye, EyeOff, Lock, LogIn } from 'lucide-react';
 import { loginUser } from '../../services/authApi';
 import { Alert, Button, Card, Input, Modal } from '../common';
 import './LoginModal.css';
@@ -7,6 +7,7 @@ import './LoginModal.css';
 function LoginForm({ onSuccess, onCancel, showCancel = false }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
@@ -48,21 +49,31 @@ function LoginForm({ onSuccess, onCancel, showCancel = false }) {
         type="email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        placeholder="admin@edumanage.edu"
+        placeholder="name@edumanage.edu"
         autoComplete="email"
         required
       />
 
-      <Input
-        name="password"
-        label="Password"
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        placeholder="Enter your password"
-        autoComplete="current-password"
-        required
-      />
+      <div className="auth-password-wrap">
+        <Input
+          name="password"
+          label="Password"
+          type={showPassword ? 'text' : 'password'}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Enter your password"
+          autoComplete="current-password"
+          required
+        />
+        <button
+          type="button"
+          className="auth-password-toggle"
+          onClick={() => setShowPassword((prev) => !prev)}
+          aria-label={showPassword ? 'Hide password' : 'Show password'}
+        >
+          {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+        </button>
+      </div>
 
       <div className="auth-form__actions">
         {showCancel && (

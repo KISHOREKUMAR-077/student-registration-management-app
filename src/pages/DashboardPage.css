@@ -1,7 +1,7 @@
 .dashboard-page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
 }
 
 .dashboard-page__topbar {
@@ -13,13 +13,155 @@
 }
 
 .dashboard-page__heading {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: 1.38rem;
+  font-weight: 800;
   color: var(--color-text-primary);
+  letter-spacing: -0.02em;
 }
 
 .dashboard-page__subheading {
   font-size: 0.875rem;
-  color: var(--color-text-muted);
-  margin-top: 2px;
+  color: var(--color-text-secondary);
+  margin-top: 3px;
+}
+
+/* Vibrant Modern Campus Admin Welcome Hero */
+.dashboard-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  padding: 28px 30px;
+  background: var(--gradient-brand);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-purple);
+}
+
+.dashboard-hero__shapes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dashboard-hero__orb {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.dashboard-hero__orb--1 {
+  width: 240px;
+  height: 240px;
+  right: -55px;
+  top: -85px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, transparent 72%);
+}
+
+.dashboard-hero__orb--2 {
+  width: 170px;
+  height: 170px;
+  left: 36%;
+  bottom: -95px;
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.35) 0%, transparent 72%);
+}
+
+.dashboard-hero__ring {
+  position: absolute;
+  width: 130px;
+  height: 130px;
+  right: 130px;
+  bottom: -48px;
+  border-radius: 50%;
+  border: 18px solid rgba(255, 255, 255, 0.09);
+}
+
+.dashboard-hero__content {
+  position: relative;
+  z-index: 1;
+  max-width: 600px;
+}
+
+.dashboard-hero__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.dashboard-hero__title {
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.dashboard-hero__subtitle {
+  margin-top: 6px;
+  font-size: 0.91rem;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.55;
+}
+
+.dashboard-hero__actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dashboard-hero__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  font-size: 0.86rem;
+  font-weight: 700;
+  transition: transform var(--transition-fast), background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.dashboard-hero__btn--primary {
+  background-color: #ffffff;
+  color: var(--color-primary);
+  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.35);
+}
+
+.dashboard-hero__btn--primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 22px -6px rgba(15, 23, 42, 0.42);
+}
+
+.dashboard-hero__btn--glass {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.dashboard-hero__btn--glass:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+  transform: translateY(-2px);
+}
+
+@media (max-width: 767px) {
+  .dashboard-hero {
+    padding: 22px 20px;
+  }
+
+  .dashboard-hero__title {
+    font-size: 1.3rem;
+  }
 }

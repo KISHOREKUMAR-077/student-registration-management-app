@@ -102,8 +102,8 @@
 }
 
 .student-docs-pill--active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
+  background: var(--color-secondary);
+  border-color: var(--color-secondary);
   color: #ffffff;
 }
 

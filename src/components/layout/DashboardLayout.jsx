@@ -14,18 +14,24 @@ export function DashboardLayout({
   searchQuery,
   onSearchChange,
   currentUser,
+  notifications = [],
   onOpenLogin,
   onLogout,
   children,
 }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   return (
     <div className="layout">
       <Sidebar
         activeView={activeView}
         onSelectView={onSelectView}
-        userRole={currentUser?.role || null}
+        currentUser={currentUser}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        onOpenLogin={onOpenLogin}
+        onLogout={onLogout}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
       />
@@ -39,6 +45,8 @@ export function DashboardLayout({
           onMenuClick={() => setIsSidebarOpen(true)}
           isSidebarOpen={isSidebarOpen}
           currentUser={currentUser}
+          notifications={notifications}
+          onSelectView={onSelectView}
           onOpenLogin={onOpenLogin}
           onLogout={onLogout}
         />

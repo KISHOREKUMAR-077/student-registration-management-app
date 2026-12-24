@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Award,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Eye,
   FileBadge2,
   FileCheck2,
   FileSpreadsheet,
   FolderSearch,
-  Loader2,
   RefreshCw,
   Search,
   Trash2,
@@ -39,6 +40,14 @@ const CATEGORY_ICONS = {
   academic_marksheets: FileSpreadsheet,
 };
 
+const CATEGORY_TONES = {
+  personal_proofs: 'purple',
+  certificates: 'blue',
+  academic_marksheets: 'orange',
+};
+
+const PAGE_SIZE = 10;
+
 function formatDate(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -65,6 +74,7 @@ export function DocumentsPage({
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [editingDocument, setEditingDocument] = useState(null);
@@ -170,6 +180,13 @@ export function DocumentsPage({
     return counts;
   }, [documents]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredDocuments.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedDocuments = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredDocuments.slice(start, start + PAGE_SIZE);
+  }, [filteredDocuments, safePage]);
+
   if (!currentUser) {
     return (
       <AuthGateCard
@@ -260,15 +277,19 @@ export function DocumentsPage({
       <section className="doc-category-grid" aria-label="Document categories">
         {DOCUMENT_CATEGORIES.map((category) => {
           const Icon = CATEGORY_ICONS[category.key] || FileCheck2;
+          const tone = CATEGORY_TONES[category.key] || 'purple';
           const isSelected = selectedCategory === category.key;
           return (
             <button
               key={category.key}
               type="button"
-              className={`doc-category-card ${isSelected ? 'doc-category-card--active' : ''}`.trim()}
-              onClick={() =>
-                setSelectedCategory((prev) => (prev === category.key ? '' : category.key))
-              }
+              className={`doc-category-card doc-category-card--${tone} ${
+                isSelected ? 'doc-category-card--active' : ''
+              }`.trim()}
+              onClick={() => {
+                setSelectedCategory((prev) => (prev === category.key ? '' : category.key));
+                setCurrentPage(1);
+              }}
             >
               <div className="doc-category-card__top">
                 <div className="doc-category-card__icon" aria-hidden="true">
@@ -298,7 +319,10 @@ export function DocumentsPage({
               className="documents-toolbar__input"
               placeholder="Search title, type, filename, or student..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
               aria-label="Search all documents"
             />
           </div>
@@ -308,7 +332,10 @@ export function DocumentsPage({
               <select
                 className="documents-toolbar__select"
                 value={selectedStudentId}
-                onChange={(e) => setSelectedStudentId(e.target.value)}
+                onChange={(e) => {
+                  setSelectedStudentId(e.target.value);
+                  setCurrentPage(1);
+                }}
                 aria-label="Filter by student"
               >
                 <option value="">All Students</option>
@@ -323,7 +350,10 @@ export function DocumentsPage({
             <select
               className="documents-toolbar__select"
               value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
+              onChange={(e) => {
+                setSelectedCategory(e.target.value);
+                setCurrentPage(1);
+              }}
               aria-label="Filter by document category"
             >
               <option value="">All Categories</option>
@@ -337,7 +367,10 @@ export function DocumentsPage({
             <select
               className="documents-toolbar__select"
               value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
+              onChange={(e) => {
+                setSelectedStatus(e.target.value);
+                setCurrentPage(1);
+              }}
               aria-label="Filter by document status"
             >
               <option value="">All Statuses</option>
@@ -351,9 +384,17 @@ export function DocumentsPage({
         </div>
 
         {isLoading ? (
-          <div className="documents-empty" role="status">
-            <Loader2 size={28} aria-hidden="true" />
-            <p>Loading documents from MySQL...</p>
+          <div className="documents-skeleton" role="status" aria-label="Loading documents">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div key={index} className="documents-skeleton__row">
+                <span className="skeleton-block documents-skeleton__icon" />
+                <div className="documents-skeleton__lines">
+                  <span className="skeleton-block documents-skeleton__line--lg" />
+                  <span className="skeleton-block documents-skeleton__line--sm" />
+                </div>
+                <span className="skeleton-block documents-skeleton__pill" />
+              </div>
+            ))}
           </div>
         ) : filteredDocuments.length === 0 ? (
           <div className="documents-empty" role="status">
@@ -381,7 +422,7 @@ export function DocumentsPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredDocuments.map((doc) => (
+                  {paginatedDocuments.map((doc) => (
                     <tr key={doc.id}>
                       {isAdmin && (
                         <td>
@@ -462,7 +503,7 @@ export function DocumentsPage({
             </div>
 
             <div className="documents-mobile-list">
-              {filteredDocuments.map((doc) => (
+              {paginatedDocuments.map((doc) => (
                 <article key={doc.id} className="documents-mobile-card">
                   <div className="documents-mobile-card__top">
                     <div>
@@ -516,6 +557,34 @@ export function DocumentsPage({
                 </article>
               ))}
             </div>
+
+            {totalPages > 1 && (
+              <div className="documents-pagination">
+                <span className="documents-pagination__info">
+                  Page {safePage} of {totalPages} ({filteredDocuments.length} documents)
+                </span>
+                <div className="documents-pagination__controls">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={safePage <= 1}
+                  >
+                    <ChevronLeft size={15} />
+                    <span>Previous</span>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={safePage >= totalPages}
+                  >
+                    <span>Next</span>
+                    <ChevronRight size={15} />
+                  </Button>
+                </div>
+              </div>
+            )}
           </>
         )}
       </Card>

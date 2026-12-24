@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   AlertTriangle,
   Award,
+  BookOpen,
   Download,
   Eye,
   FileBadge2,
@@ -9,8 +10,8 @@ import {
   FileSpreadsheet,
   FileText,
   FolderOpen,
-  Loader2,
   RefreshCw,
+  User,
 } from 'lucide-react';
 import {
   DOCUMENT_STATUS_VARIANTS,
@@ -32,6 +33,17 @@ function formatDate(iso) {
     month: 'short',
     day: 'numeric',
   });
+}
+
+function getInitials(name = '') {
+  return (
+    name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join('') || 'ST'
+  );
 }
 
 /**
@@ -58,6 +70,8 @@ export function StudentDashboardPage({
     missingCount: 0,
   };
 
+  const completedCategories = Math.max(0, 3 - (safeSummary.missingCount || 0));
+  const completionPct = Math.round((completedCategories / 3) * 100);
   const recentDocuments = documents.slice(0, 5);
 
   const handleDownload = async (doc) => {
@@ -71,9 +85,17 @@ export function StudentDashboardPage({
 
   if (isLoading && !studentProfile) {
     return (
-      <div className="student-dashboard__loading" role="status">
-        <Loader2 size={28} aria-hidden="true" />
-        <p>Loading your student dashboard...</p>
+      <div className="student-dashboard-skeleton" role="status" aria-label="Loading student dashboard">
+        <div className="skeleton-block student-dashboard-skeleton__hero" />
+        <div className="student-dashboard__stats">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="skeleton-block student-dashboard-skeleton__stat" />
+          ))}
+        </div>
+        <div className="student-info-split">
+          <div className="skeleton-block student-dashboard-skeleton__card" />
+          <div className="skeleton-block student-dashboard-skeleton__card" />
+        </div>
       </div>
     );
   }
@@ -96,34 +118,45 @@ export function StudentDashboardPage({
 
   return (
     <div className="student-dashboard">
-      <section className="student-welcome">
-        <div>
-          <p className="student-welcome__eyebrow">Student Portal</p>
-          <h2 className="student-welcome__title">
-            Welcome, {studentProfile?.name || 'Student'}
-          </h2>
-          <p className="student-welcome__meta">
-            <span>{studentProfile?.studentId || '—'}</span>
-            {studentProfile?.department && (
-              <>
-                <span>•</span>
-                <span>{studentProfile.department}</span>
-              </>
-            )}
-            {studentProfile?.year && (
-              <>
-                <span>•</span>
-                <span>{studentProfile.year}</span>
-              </>
-            )}
-          </p>
+      <section className="student-hero">
+        <div className="student-hero__shapes" aria-hidden="true">
+          <span className="student-hero__orb student-hero__orb--1" />
+          <span className="student-hero__orb student-hero__orb--2" />
         </div>
-        <div className="student-welcome__actions">
-          <Button variant="secondary" onClick={onRetry} disabled={isLoading}>
+        <div className="student-hero__identity">
+          <div className="student-hero__avatar" aria-hidden="true">
+            {getInitials(studentProfile?.name)}
+          </div>
+          <div>
+            <p className="student-hero__eyebrow">Student Portal</p>
+            <h2 className="student-hero__title">
+              Welcome back, {studentProfile?.name || 'Student'}
+            </h2>
+            <div className="student-hero__chips">
+              <span className="student-hero__chip student-hero__chip--teal">
+                {studentProfile?.studentId || '—'}
+              </span>
+              {studentProfile?.department && (
+                <span className="student-hero__chip">{studentProfile.department}</span>
+              )}
+              {studentProfile?.year && (
+                <span className="student-hero__chip">{studentProfile.year}</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="student-hero__actions">
+          <Button
+            variant="secondary"
+            onClick={onRetry}
+            disabled={isLoading}
+            className="student-hero__btn-refresh"
+          >
             <RefreshCw size={16} />
             <span>Refresh</span>
           </Button>
-          <Button variant="primary" onClick={() => onNavigate?.('my-documents')}>
+          <Button variant="accent" onClick={() => onNavigate?.('my-documents')}>
             <FolderOpen size={16} />
             <span>My Documents</span>
           </Button>
@@ -152,7 +185,7 @@ export function StudentDashboardPage({
           value={safeSummary.personalProofs}
           hint="Identity & address proofs"
           icon={FileBadge2}
-          tone="navy"
+          tone="blue"
         />
         <StatCard
           label="Certificates"
@@ -166,7 +199,7 @@ export function StudentDashboardPage({
           value={safeSummary.marksheets}
           hint="Academic transcripts"
           icon={FileSpreadsheet}
-          tone="warning"
+          tone="orange"
         />
       </section>
 
@@ -180,67 +213,107 @@ export function StudentDashboardPage({
         </div>
       )}
 
-      <Card
-        title="Personal & Academic Information"
-        subtitle="Your registered student record"
-      >
-        <div className="student-profile-grid">
-          <div className="student-profile-grid__item">
-            <span className="student-profile-grid__label">Student ID</span>
-            <span className="student-profile-grid__value">
-              {studentProfile?.studentId || '—'}
+      <div className="student-info-split">
+        <Card
+          title="Personal Profile"
+          subtitle="Your verified contact and identity details"
+          headerAction={
+            <span className="student-card-badge">
+              <User size={14} />
+              <span>Profile</span>
             </span>
+          }
+        >
+          <div className="student-profile-grid">
+            <div className="student-profile-grid__item">
+              <span className="student-profile-grid__label">Full Name</span>
+              <span className="student-profile-grid__value">
+                {studentProfile?.name || '—'}
+              </span>
+            </div>
+            <div className="student-profile-grid__item">
+              <span className="student-profile-grid__label">Gender</span>
+              <span className="student-profile-grid__value">
+                {studentProfile?.gender || '—'}
+              </span>
+            </div>
+            <div className="student-profile-grid__item">
+              <span className="student-profile-grid__label">Email Address</span>
+              <span className="student-profile-grid__value">
+                {studentProfile?.email || '—'}
+              </span>
+            </div>
+            <div className="student-profile-grid__item">
+              <span className="student-profile-grid__label">Phone Number</span>
+              <span className="student-profile-grid__value">
+                {studentProfile?.phone || '—'}
+              </span>
+            </div>
+            <div className="student-profile-grid__item student-profile-grid__item--full">
+              <span className="student-profile-grid__label">Residential Address</span>
+              <span className="student-profile-grid__value">
+                {studentProfile?.address || '—'}
+              </span>
+            </div>
           </div>
-          <div className="student-profile-grid__item">
-            <span className="student-profile-grid__label">Full Name</span>
-            <span className="student-profile-grid__value">
-              {studentProfile?.name || '—'}
+        </Card>
+
+        <Card
+          title="Academic Information"
+          subtitle="Enrollment status and document completion"
+          headerAction={
+            <span className="student-card-badge student-card-badge--indigo">
+              <BookOpen size={14} />
+              <span>Academic</span>
             </span>
+          }
+        >
+          <div className="student-profile-grid">
+            <div className="student-profile-grid__item">
+              <span className="student-profile-grid__label">Student ID</span>
+              <span className="student-profile-grid__value student-profile-grid__value--mono">
+                {studentProfile?.studentId || '—'}
+              </span>
+            </div>
+            <div className="student-profile-grid__item">
+              <span className="student-profile-grid__label">Registered On</span>
+              <span className="student-profile-grid__value">
+                {formatDate(studentProfile?.createdAt)}
+              </span>
+            </div>
+            <div className="student-profile-grid__item">
+              <span className="student-profile-grid__label">Department</span>
+              <span className="student-profile-grid__value">
+                {studentProfile?.department || '—'}
+              </span>
+            </div>
+            <div className="student-profile-grid__item">
+              <span className="student-profile-grid__label">Academic Year</span>
+              <span className="student-profile-grid__value">
+                {studentProfile?.year || '—'}
+              </span>
+            </div>
+            <div className="student-profile-grid__item student-profile-grid__item--full">
+              <div className="student-completion">
+                <div className="student-completion__head">
+                  <span className="student-profile-grid__label">
+                    Document Category Coverage
+                  </span>
+                  <strong>
+                    {completedCategories} / 3 categories ({completionPct}%)
+                  </strong>
+                </div>
+                <div className="student-completion__track">
+                  <div
+                    className="student-completion__fill"
+                    style={{ width: `${completionPct}%` }}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="student-profile-grid__item">
-            <span className="student-profile-grid__label">Email Address</span>
-            <span className="student-profile-grid__value">
-              {studentProfile?.email || '—'}
-            </span>
-          </div>
-          <div className="student-profile-grid__item">
-            <span className="student-profile-grid__label">Phone Number</span>
-            <span className="student-profile-grid__value">
-              {studentProfile?.phone || '—'}
-            </span>
-          </div>
-          <div className="student-profile-grid__item">
-            <span className="student-profile-grid__label">Gender</span>
-            <span className="student-profile-grid__value">
-              {studentProfile?.gender || '—'}
-            </span>
-          </div>
-          <div className="student-profile-grid__item">
-            <span className="student-profile-grid__label">Department</span>
-            <span className="student-profile-grid__value">
-              {studentProfile?.department || '—'}
-            </span>
-          </div>
-          <div className="student-profile-grid__item">
-            <span className="student-profile-grid__label">Academic Year</span>
-            <span className="student-profile-grid__value">
-              {studentProfile?.year || '—'}
-            </span>
-          </div>
-          <div className="student-profile-grid__item">
-            <span className="student-profile-grid__label">Registered On</span>
-            <span className="student-profile-grid__value">
-              {formatDate(studentProfile?.createdAt)}
-            </span>
-          </div>
-          <div className="student-profile-grid__item student-profile-grid__item--full">
-            <span className="student-profile-grid__label">Address</span>
-            <span className="student-profile-grid__value">
-              {studentProfile?.address || '—'}
-            </span>
-          </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
 
       <Card
         title="Recent Documents"

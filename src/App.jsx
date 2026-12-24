@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LoginModal } from './components/auth/LoginModal';
 import { DashboardLayout } from './components/layout';
 import { STUDENT_VIEWS, resolveAllowedView } from './constants/navigation';
 import { DashboardPage } from './pages/DashboardPage';
+import { LoginPage } from './pages/LoginPage';
 import { StudentDashboardPage } from './pages/StudentDashboardPage';
 import { StudentDocumentsPage } from './pages/StudentDocumentsPage';
 import { fetchCurrentUser, logoutUser } from './services/authApi';
@@ -42,6 +43,10 @@ const VIEW_HEADERS = {
   'my-documents': {
     title: 'Student Portal',
     subtitle: 'My Uploaded Documents',
+  },
+  login: {
+    title: 'EduManage',
+    subtitle: 'Account Sign In',
   },
 };
 
@@ -89,6 +94,76 @@ export default function App() {
   const [studentLoadError, setStudentLoadError] = useState(null);
 
   const isStudentUser = currentUser?.role === 'student';
+
+  const notifications = useMemo(() => {
+    if (isStudentUser) {
+      const missingCount = studentPortalData.summary?.missingCount || 0;
+      if (missingCount > 0) {
+        return [
+          {
+            id: 'student-missing-docs',
+            tone: 'warning',
+            title: `${missingCount} document ${
+              missingCount === 1 ? 'category' : 'categories'
+            } missing`,
+            description: 'Open My Documents to check your uploaded proofs and marksheets.',
+            targetView: 'my-documents',
+          },
+        ];
+      }
+      return [
+        {
+          id: 'student-all-good',
+          tone: 'success',
+          title: 'Document profile complete',
+          description: 'All three document categories are on file.',
+          targetView: 'my-documents',
+        },
+      ];
+    }
+
+    if (!currentUser) {
+      return [
+        {
+          id: 'sign-in-prompt',
+          tone: 'info',
+          title: 'Sign in to unlock Document Vault',
+          description: 'Authenticate as Administrator or Student to access documents.',
+          action: 'login',
+        },
+      ];
+    }
+
+    const items = [];
+    if (documentStats?.studentsWithMissingDocs > 0) {
+      items.push({
+        id: 'admin-missing-docs',
+        tone: 'warning',
+        title: `${documentStats.studentsWithMissingDocs} student(s) missing documents`,
+        description: 'Review uploaded Personal Proofs, Certificates, and Marksheets.',
+        targetView: 'documents',
+      });
+    }
+    if (documentStats?.pendingDocumentsCount > 0) {
+      items.push({
+        id: 'admin-pending-docs',
+        tone: 'warning',
+        title: `${documentStats.pendingDocumentsCount} pending document(s)`,
+        description: 'Documents awaiting verification review.',
+        targetView: 'documents',
+      });
+    }
+    if (items.length === 0 && documentStats) {
+      items.push({
+        id: 'admin-all-good',
+        tone: 'success',
+        title: `${documentStats.totalDocuments} documents tracked`,
+        description: 'All student document records are synced with MySQL.',
+        targetView: 'documents',
+      });
+    }
+    return items;
+  }, [isStudentUser, currentUser, documentStats, studentPortalData.summary]);
 
   const loadStudents = useCallback(async () => {
     setIsLoading(true);
@@ -282,7 +357,7 @@ export default function App() {
     // Admin login
     setStudentPortalData({ student: null, summary: null, documents: [] });
     setStudentLoadError(null);
-    if (STUDENT_VIEWS.includes(activeView)) {
+    if (STUDENT_VIEWS.includes(activeView) || activeView === 'login') {
       setActiveView('dashboard');
       syncHash('dashboard');
     }
@@ -363,6 +438,15 @@ export default function App() {
     }
   };
 
+  if (safeActiveView === 'login' && !currentUser) {
+    return (
+      <LoginPage
+        onLoginSuccess={handleLoginSuccess}
+        onBackToOverview={() => handleSelectView('dashboard')}
+      />
+    );
+  }
+
   return (
     <DashboardLayout
       activeView={safeActiveView}
@@ -372,7 +456,8 @@ export default function App() {
       searchQuery={searchQuery}
       onSearchChange={handleSearchChange}
       currentUser={currentUser}
-      onOpenLogin={() => setIsLoginModalOpen(true)}
+      notifications={notifications}
+      onOpenLogin={() => handleSelectView('login')}
       onLogout={handleLogout}
     >
       {isStudentUser ? (
@@ -407,6 +492,7 @@ export default function App() {
           onClearSearch={() => setSearchQuery('')}
           editingStudent={editingStudent}
           feedbackBanner={feedbackBanner}
+          onFeedback={setFeedbackBanner}
           onDismissFeedback={() => setFeedbackBanner(null)}
           onNavigate={handleSelectView}
           onRegisterStudent={handleRegisterStudent}

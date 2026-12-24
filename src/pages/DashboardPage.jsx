@@ -1,8 +1,15 @@
 import { useState } from 'react';
-import { ArrowLeft, RefreshCw, UserPlus } from 'lucide-react';
-import { Alert, Button, Card, ConfirmDialog } from '../components/common';
+import {
+  ArrowLeft,
+  FolderOpen,
+  RefreshCw,
+  Sparkles,
+  UserPlus,
+} from 'lucide-react';
+import { Alert, Button, Card, ConfirmDialog, Modal } from '../components/common';
 import { DocumentsPage } from '../components/documents';
 import {
+  DashboardAnalytics,
   StudentDetailsModal,
   StudentRegistrationForm,
   StudentStats,
@@ -25,6 +32,7 @@ export function DashboardPage({
   onClearSearch,
   editingStudent,
   feedbackBanner,
+  onFeedback,
   onDismissFeedback,
   onNavigate,
   onRegisterStudent,
@@ -40,6 +48,7 @@ export function DashboardPage({
   const [detailsInitialTab, setDetailsInitialTab] = useState('profile');
   const [studentToDelete, setStudentToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const filteredStudents = filterStudents(students, searchQuery);
   const isEditing = Boolean(editingStudent);
@@ -55,24 +64,19 @@ export function DashboardPage({
     );
   }
 
-  if (activeView === 'add-student' || isEditing) {
-    const editingDisplayId = editingStudent?.studentId || editingStudent?.id;
+  if (activeView === 'add-student') {
     return (
       <div className="dashboard-page">
         <div className="dashboard-page__topbar">
           <div>
-            <h2 className="dashboard-page__heading">
-              {isEditing ? `Edit Student (${editingDisplayId})` : 'Student Registration'}
-            </h2>
+            <h2 className="dashboard-page__heading">Student Registration</h2>
             <p className="dashboard-page__subheading">
-              {isEditing
-                ? 'Update student information below and save changes to MySQL.'
-                : 'Register a new student record and save it to MySQL.'}
+              Register a new student record and save it to MySQL.
             </p>
           </div>
           <Button
             variant="secondary"
-            onClick={() => (isEditing ? onCancelEdit() : onNavigate('dashboard'))}
+            onClick={() => onNavigate('dashboard')}
           >
             <ArrowLeft size={16} />
             <span>Back</span>
@@ -80,16 +84,14 @@ export function DashboardPage({
         </div>
 
         <Card
-          title={isEditing ? 'Edit Student Details' : 'New Student Details'}
+          title="New Student Details"
           subtitle="Fields marked with * are required"
         >
           <StudentRegistrationForm
-            key={editingStudent ? editingStudent.id : 'create'}
+            key="create-page"
             existingStudents={students}
-            initialStudent={editingStudent}
             onRegisterStudent={onRegisterStudent}
-            onUpdateStudent={onUpdateStudent}
-            onCancel={() => (isEditing ? onCancelEdit() : onNavigate('dashboard'))}
+            onCancel={() => onNavigate('dashboard')}
           />
         </Card>
       </div>
@@ -97,11 +99,24 @@ export function DashboardPage({
   }
 
   const addStudentButton = (
-    <Button onClick={() => onNavigate('add-student')}>
+    <Button onClick={() => setIsCreateModalOpen(true)}>
       <UserPlus size={16} />
       <span>Add Student</span>
     </Button>
   );
+
+  const handleModalRegister = async (newStudent) => {
+    const savedStudent = await onRegisterStudent(newStudent);
+    setIsCreateModalOpen(false);
+    onFeedback?.({
+      variant: 'success',
+      title: 'Student registered',
+      message: `${savedStudent?.name || newStudent.name} (${
+        savedStudent?.studentId || newStudent.studentId
+      }) was added to MySQL.`,
+    });
+    return savedStudent;
+  };
 
   const handleConfirmDelete = async () => {
     if (!studentToDelete || isDeleting) {
@@ -141,7 +156,72 @@ export function DashboardPage({
       )}
 
       {activeView === 'dashboard' && (
-        <StudentStats students={students} documentStats={documentStats} />
+        <section className="dashboard-hero" aria-label="Administrator welcome">
+          <div className="dashboard-hero__shapes" aria-hidden="true">
+            <span className="dashboard-hero__orb dashboard-hero__orb--1" />
+            <span className="dashboard-hero__orb dashboard-hero__orb--2" />
+            <span className="dashboard-hero__ring" />
+          </div>
+          <div className="dashboard-hero__content">
+            <span className="dashboard-hero__pill">
+              <Sparkles size={14} />
+              <span>Academic Control Center</span>
+            </span>
+            <h2 className="dashboard-hero__title">
+              Welcome back, {currentUser?.name || 'Administrator'}
+            </h2>
+            <p className="dashboard-hero__subtitle">
+              Monitor live student enrollment across departments, manage verified
+              academic documents, and keep campus records organized in real time.
+            </p>
+          </div>
+          <div className="dashboard-hero__actions">
+            <button
+              type="button"
+              className="dashboard-hero__btn dashboard-hero__btn--primary"
+              onClick={() => setIsCreateModalOpen(true)}
+            >
+              <UserPlus size={16} />
+              <span>Add Student</span>
+            </button>
+            <button
+              type="button"
+              className="dashboard-hero__btn dashboard-hero__btn--glass"
+              onClick={() => onNavigate('documents')}
+            >
+              <FolderOpen size={16} />
+              <span>Document Vault</span>
+            </button>
+          </div>
+        </section>
+      )}
+
+      {activeView === 'students' && (
+        <div className="dashboard-page__topbar">
+          <div>
+            <h2 className="dashboard-page__heading">Students</h2>
+            <p className="dashboard-page__subheading">
+              Search, filter, update, and manage enrolled campus records.
+            </p>
+          </div>
+          {addStudentButton}
+        </div>
+      )}
+
+      {activeView === 'dashboard' && (
+        <>
+          <StudentStats
+            students={students}
+            documentStats={documentStats}
+            isLoading={isLoading}
+          />
+          <DashboardAnalytics
+            students={students}
+            documentStats={documentStats}
+            onViewStudent={(student) => openStudentModal(student, 'profile')}
+            onOpenDocuments={(student) => openStudentModal(student, 'documents')}
+          />
+        </>
       )}
 
       <Card
@@ -189,6 +269,41 @@ export function DashboardPage({
         onLoginSuccess={onLoginSuccess}
         onDocumentsMutated={onDocumentsMutated}
       />
+
+      <Modal
+        isOpen={isCreateModalOpen}
+        title="Register New Student"
+        onClose={() => setIsCreateModalOpen(false)}
+        wide
+      >
+        <StudentRegistrationForm
+          key="create-modal"
+          existingStudents={students}
+          onRegisterStudent={handleModalRegister}
+          onCancel={() => setIsCreateModalOpen(false)}
+        />
+      </Modal>
+
+      <Modal
+        isOpen={isEditing}
+        title={
+          editingStudent
+            ? `Edit Student (${editingStudent.studentId || editingStudent.id})`
+            : 'Edit Student'
+        }
+        onClose={onCancelEdit}
+        wide
+      >
+        {editingStudent && (
+          <StudentRegistrationForm
+            key={`edit-modal-${editingStudent.id}`}
+            existingStudents={students}
+            initialStudent={editingStudent}
+            onUpdateStudent={onUpdateStudent}
+            onCancel={onCancelEdit}
+          />
+        )}
+      </Modal>
 
       <ConfirmDialog
         isOpen={Boolean(studentToDelete)}

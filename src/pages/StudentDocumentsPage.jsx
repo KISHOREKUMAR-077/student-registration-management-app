@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import {
   Award,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Eye,
   FileBadge2,
   FileCheck2,
   FileSpreadsheet,
   FolderSearch,
-  Loader2,
   RefreshCw,
   Search,
 } from 'lucide-react';
@@ -30,6 +31,12 @@ const CATEGORY_ICONS = {
   academic_marksheets: FileSpreadsheet,
 };
 
+const CATEGORY_TONES = {
+  personal_proofs: 'purple',
+  certificates: 'blue',
+  academic_marksheets: 'orange',
+};
+
 function formatDate(iso) {
   if (!iso) return '—';
   const parsed = new Date(iso);
@@ -41,9 +48,11 @@ function formatDate(iso) {
   });
 }
 
+const PAGE_SIZE = 8;
+
 /**
  * Student-only My Documents page displaying solely the logged-in student's own documents
- * with category filters, search, preview, and download.
+ * with category filters, search, pagination, preview, and download.
  */
 export function StudentDocumentsPage({
   studentProfile,
@@ -55,6 +64,7 @@ export function StudentDocumentsPage({
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [previewDocument, setPreviewDocument] = useState(null);
   const [downloadError, setDownloadError] = useState(null);
 
@@ -88,6 +98,13 @@ export function StudentDocumentsPage({
     });
   }, [documents, selectedCategory, selectedStatus, searchQuery]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredDocuments.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedDocuments = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredDocuments.slice(start, start + PAGE_SIZE);
+  }, [filteredDocuments, safePage]);
+
   const handleDownload = async (doc) => {
     setDownloadError(null);
     try {
@@ -116,11 +133,7 @@ export function StudentDocumentsPage({
       </div>
 
       {error && (
-        <Alert
-          variant="error"
-          title="Unable to load documents"
-          message={error}
-        />
+        <Alert variant="error" title="Unable to load documents" message={error} />
       )}
 
       {downloadError && (
@@ -135,17 +148,19 @@ export function StudentDocumentsPage({
       <section className="my-doc-category-grid" aria-label="My document categories">
         {DOCUMENT_CATEGORIES.map((category) => {
           const Icon = CATEGORY_ICONS[category.key] || FileCheck2;
+          const tone = CATEGORY_TONES[category.key] || 'purple';
           const isSelected = selectedCategory === category.key;
           return (
             <button
               key={category.key}
               type="button"
-              className={`my-doc-category-card ${
+              className={`my-doc-category-card my-doc-category-card--${tone} ${
                 isSelected ? 'my-doc-category-card--active' : ''
               }`.trim()}
-              onClick={() =>
-                setSelectedCategory((prev) => (prev === category.key ? '' : category.key))
-              }
+              onClick={() => {
+                setSelectedCategory((prev) => (prev === category.key ? '' : category.key));
+                setCurrentPage(1);
+              }}
             >
               <div className="my-doc-category-card__top">
                 <div className="my-doc-category-card__icon" aria-hidden="true">
@@ -175,7 +190,10 @@ export function StudentDocumentsPage({
               className="my-documents-toolbar__input"
               placeholder="Search title, type, or filename..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
               aria-label="Search my documents"
             />
           </div>
@@ -184,7 +202,10 @@ export function StudentDocumentsPage({
             <select
               className="my-documents-toolbar__select"
               value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
+              onChange={(e) => {
+                setSelectedCategory(e.target.value);
+                setCurrentPage(1);
+              }}
               aria-label="Filter by category"
             >
               <option value="">All Categories</option>
@@ -198,7 +219,10 @@ export function StudentDocumentsPage({
             <select
               className="my-documents-toolbar__select"
               value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
+              onChange={(e) => {
+                setSelectedStatus(e.target.value);
+                setCurrentPage(1);
+              }}
               aria-label="Filter by status"
             >
               <option value="">All Statuses</option>
@@ -212,11 +236,19 @@ export function StudentDocumentsPage({
         </div>
 
         {isLoading ? (
-          <div className="my-documents-empty" role="status">
-            <Loader2 size={28} aria-hidden="true" />
-            <p>Loading your documents...</p>
+          <div className="my-documents-skeleton" role="status" aria-label="Loading your documents">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div key={index} className="my-documents-skeleton__row">
+                <span className="skeleton-block my-documents-skeleton__icon" />
+                <div className="my-documents-skeleton__lines">
+                  <span className="skeleton-block my-documents-skeleton__line--lg" />
+                  <span className="skeleton-block my-documents-skeleton__line--sm" />
+                </div>
+                <span className="skeleton-block my-documents-skeleton__pill" />
+              </div>
+            ))}
           </div>
-        ) : filteredDocuments.length === 0 ? (
+        ) : paginatedDocuments.length === 0 ? (
           <div className="my-documents-empty" role="status">
             <FolderSearch size={28} aria-hidden="true" />
             <p>
@@ -241,7 +273,7 @@ export function StudentDocumentsPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredDocuments.map((doc) => (
+                  {paginatedDocuments.map((doc) => (
                     <tr key={doc.id}>
                       <td>
                         <div className="my-documents-table__title">
@@ -287,7 +319,7 @@ export function StudentDocumentsPage({
             </div>
 
             <div className="my-documents-mobile-list">
-              {filteredDocuments.map((doc) => (
+              {paginatedDocuments.map((doc) => (
                 <article key={doc.id} className="my-documents-mobile-card">
                   <div className="my-documents-mobile-card__top">
                     <div>
@@ -325,6 +357,34 @@ export function StudentDocumentsPage({
                 </article>
               ))}
             </div>
+
+            {totalPages > 1 && (
+              <div className="my-documents-pagination">
+                <span className="my-documents-pagination__info">
+                  Page {safePage} of {totalPages}
+                </span>
+                <div className="my-documents-pagination__controls">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={safePage <= 1}
+                  >
+                    <ChevronLeft size={15} />
+                    <span>Previous</span>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={safePage >= totalPages}
+                  >
+                    <span>Next</span>
+                    <ChevronRight size={15} />
+                  </Button>
+                </div>
+              </div>
+            )}
           </>
         )}
       </Card>

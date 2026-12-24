@@ -172,94 +172,110 @@ export function StudentRegistrationForm({
         />
       )}
 
-      <div className="registration-form__grid">
-        <Input
-          name="studentId"
-          label="Student ID"
-          value={studentId}
-          readOnly
-          hint={
-            isEditMode
-              ? 'Student ID is fixed for existing records'
-              : 'Automatically generated and guaranteed unique'
-          }
-        />
+      <div className="registration-form__section">
+        <div className="registration-form__section-head">
+          <h3>Identity & Contact Information</h3>
+          <p>Core identification and communication details for the student record.</p>
+        </div>
 
-        <Input
-          name="name"
-          label="Full Name"
-          value={formData.name}
-          onChange={handleChange}
-          placeholder="e.g., Aarav Sharma"
-          required
-          error={errors.name}
-        />
-
-        <Input
-          name="email"
-          label="Email Address"
-          type="email"
-          value={formData.email}
-          onChange={handleChange}
-          placeholder="e.g., aarav.sharma@edumanage.edu"
-          required
-          error={errors.email}
-        />
-
-        <Input
-          name="phone"
-          label="Phone Number"
-          type="tel"
-          value={formData.phone}
-          onChange={handleChange}
-          placeholder="e.g., +91 98765 43210"
-          required
-          error={errors.phone}
-        />
-
-        <Select
-          name="gender"
-          label="Gender"
-          value={formData.gender}
-          onChange={handleChange}
-          options={GENDER_OPTIONS}
-          placeholder="Select gender"
-          required
-          error={errors.gender}
-        />
-
-        <Select
-          name="department"
-          label="Department"
-          value={formData.department}
-          onChange={handleChange}
-          options={DEPARTMENT_OPTIONS}
-          placeholder="Select department"
-          required
-          error={errors.department}
-        />
-
-        <Select
-          name="year"
-          label="Academic Year"
-          value={formData.year}
-          onChange={handleChange}
-          options={ACADEMIC_YEAR_OPTIONS}
-          placeholder="Select academic year"
-          required
-          error={errors.year}
-        />
-
-        <div className="registration-form__full">
-          <Textarea
-            name="address"
-            label="Address"
-            value={formData.address}
-            onChange={handleChange}
-            placeholder="Enter residential street address, city, state, and postal code"
-            required
-            error={errors.address}
+        <div className="registration-form__grid">
+          <Input
+            name="studentId"
+            label="Student ID"
+            value={studentId}
+            readOnly
+            hint={
+              isEditMode
+                ? 'Student ID is fixed for existing records'
+                : 'Automatically generated and guaranteed unique'
+            }
           />
+
+          <Input
+            name="name"
+            label="Full Name"
+            value={formData.name}
+            onChange={handleChange}
+            placeholder="e.g., Aarav Sharma"
+            required
+            error={errors.name}
+          />
+
+          <Input
+            name="email"
+            label="Email Address"
+            type="email"
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="e.g., aarav.sharma@edumanage.edu"
+            required
+            error={errors.email}
+          />
+
+          <Input
+            name="phone"
+            label="Phone Number"
+            type="tel"
+            value={formData.phone}
+            onChange={handleChange}
+            placeholder="e.g., +91 98765 43210"
+            required
+            error={errors.phone}
+          />
+
+          <Select
+            name="gender"
+            label="Gender"
+            value={formData.gender}
+            onChange={handleChange}
+            options={GENDER_OPTIONS}
+            placeholder="Select gender"
+            required
+            error={errors.gender}
+          />
+        </div>
+      </div>
+
+      <div className="registration-form__section">
+        <div className="registration-form__section-head">
+          <h3>Academic Placement & Address</h3>
+          <p>Enrollment department, current year, and residential address.</p>
+        </div>
+
+        <div className="registration-form__grid">
+          <Select
+            name="department"
+            label="Department"
+            value={formData.department}
+            onChange={handleChange}
+            options={DEPARTMENT_OPTIONS}
+            placeholder="Select department"
+            required
+            error={errors.department}
+          />
+
+          <Select
+            name="year"
+            label="Academic Year"
+            value={formData.year}
+            onChange={handleChange}
+            options={ACADEMIC_YEAR_OPTIONS}
+            placeholder="Select academic year"
+            required
+            error={errors.year}
+          />
+
+          <div className="registration-form__full">
+            <Textarea
+              name="address"
+              label="Residential Address"
+              value={formData.address}
+              onChange={handleChange}
+              placeholder="Enter residential street address, city, state, and postal code"
+              required
+              error={errors.address}
+            />
+          </div>
         </div>
       </div>
 

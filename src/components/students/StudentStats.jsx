@@ -25,9 +25,32 @@ function isRecentlyRegistered(student) {
 }
 
 /**
- * Displays live student enrollment and MySQL document metrics.
+ * Displays live student enrollment and MySQL document metrics with skeleton loading state.
  */
-export function StudentStats({ students, documentStats = null }) {
+export function StudentStats({ students, documentStats = null, isLoading = false }) {
+  if (isLoading && students.length === 0) {
+    return (
+      <section className="student-stats" aria-label="Loading statistics">
+        {[1, 2, 3, 4].map((key) => (
+          <div key={key} className="stat-card">
+            <div style={{ flex: 1 }}>
+              <div className="skeleton-block" style={{ width: '58%', height: '14px' }} />
+              <div
+                className="skeleton-block"
+                style={{ width: '40%', height: '28px', marginTop: '10px' }}
+              />
+              <div
+                className="skeleton-block"
+                style={{ width: '72%', height: '12px', marginTop: '8px' }}
+              />
+            </div>
+            <div className="skeleton-block" style={{ width: '48px', height: '48px' }} />
+          </div>
+        ))}
+      </section>
+    );
+  }
+
   const totalStudents = students.length;
   const maleStudents = students.filter((student) => student.gender === 'Male').length;
   const femaleStudents = students.filter((student) => student.gender === 'Female').length;
@@ -39,7 +62,7 @@ export function StudentStats({ students, documentStats = null }) {
         <StatCard
           label="Total Students"
           value={totalStudents}
-          hint="Saved in MySQL"
+          hint="Saved in Cloud MySQL"
           icon={Users}
           tone="primary"
         />
@@ -48,21 +71,21 @@ export function StudentStats({ students, documentStats = null }) {
           value={maleStudents}
           hint={`${totalStudents ? Math.round((maleStudents / totalStudents) * 100) : 0}% of total`}
           icon={UserCheck}
-          tone="navy"
+          tone="blue"
         />
         <StatCard
           label="Female Students"
           value={femaleStudents}
           hint={`${totalStudents ? Math.round((femaleStudents / totalStudents) * 100) : 0}% of total`}
           icon={UserRound}
-          tone="success"
+          tone="pink"
         />
         <StatCard
           label="Recently Registered"
           value={recentStudents}
           hint="Added within 7 days"
           icon={Clock}
-          tone="warning"
+          tone="orange"
         />
       </section>
 
@@ -80,12 +103,12 @@ export function StudentStats({ students, documentStats = null }) {
             value={documentStats.certificatesCount}
             hint="Verified & uploaded files"
             icon={Award}
-            tone="navy"
+            tone="blue"
           />
           <StatCard
             label="Marksheets Uploaded"
             value={documentStats.marksheetsCount}
-            hint="Academic records"
+            hint="Academic transcripts"
             icon={FileSpreadsheet}
             tone="success"
           />
@@ -94,7 +117,7 @@ export function StudentStats({ students, documentStats = null }) {
             value={documentStats.pendingDocumentsCount}
             hint={`${documentStats.studentsWithMissingDocs} students missing categories`}
             icon={FileWarning}
-            tone="warning"
+            tone="orange"
           />
         </section>
       )}

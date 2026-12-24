@@ -17,7 +17,7 @@
 
 .form-field__control {
   width: 100%;
-  padding: 10px 12px;
+  padding: 10px 13px;
   font-size: 0.875rem;
   color: var(--color-text-primary);
   background-color: var(--color-bg-surface);
@@ -28,18 +28,24 @@
     background-color var(--transition-fast);
 }
 
+.form-field__control:hover:not(:disabled):not(.form-field__control--readonly) {
+  border-color: #a9add0;
+}
+
 .form-field__control::placeholder {
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
+  opacity: 0.8;
 }
 
 .form-field__control:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px rgba(108, 76, 241, 0.16);
 }
 
 .form-field__control--readonly {
-  background-color: var(--color-bg-subtle);
-  color: var(--color-text-secondary);
+  background-color: var(--color-primary-light);
+  border-color: var(--color-primary-border);
+  color: var(--color-primary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-weight: 600;
   cursor: default;
@@ -51,17 +57,17 @@
 
 .form-field__control--error:focus {
   border-color: var(--color-danger);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
 }
 
 .form-field__textarea {
   resize: vertical;
-  min-height: 92px;
+  min-height: 96px;
 }
 
 .form-field__hint {
   font-size: 0.75rem;
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
 }
 
 .form-field__error {
