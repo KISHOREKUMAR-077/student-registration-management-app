@@ -86,14 +86,14 @@ function LoginForm({ onSuccess, onCancel, showCancel = false }) {
 
 export function LoginModal({ isOpen, onClose, onLoginSuccess }) {
   return (
-    <Modal isOpen={isOpen} title="Sign In to Document Portal" onClose={onClose}>
+    <Modal isOpen={isOpen} title="Sign In to EduManage" onClose={onClose}>
       <div className="auth-modal-intro">
         <div className="auth-modal-intro__icon" aria-hidden="true">
           <Lock size={18} />
         </div>
         <p>
-          Student documents and private proofs are protected. Sign in with your authorized
-          administrator or student account.
+          Sign in with your administrator or student credentials to access your
+          authorized dashboard and documents.
         </p>
       </div>
       <LoginForm

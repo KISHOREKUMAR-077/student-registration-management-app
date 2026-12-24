@@ -275,7 +275,9 @@ const getStudentDocuments = async (req, res, next) => {
     }
 
     const [studentRows] = await pool.query(
-      'SELECT id, student_id, full_name, email, department, academic_year FROM students WHERE id = ?',
+      `SELECT id, student_id, full_name, email, phone, gender, department, academic_year, address, created_at
+       FROM students
+       WHERE id = ?`,
       [studentId]
     );
     if (studentRows.length === 0) {

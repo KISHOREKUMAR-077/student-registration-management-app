@@ -1,11 +1,14 @@
 import { GraduationCap, X } from 'lucide-react';
-import { NAV_ITEMS } from '../../constants/navigation';
+import { getNavItemsForRole } from '../../constants/navigation';
 import './Sidebar.css';
 
 /**
- * Responsive application sidebar with primary module navigation.
+ * Responsive application sidebar with role-based module navigation.
  */
-export function Sidebar({ activeView, onSelectView, isOpen, onClose }) {
+export function Sidebar({ activeView, onSelectView, userRole = null, isOpen, onClose }) {
+  const navItems = getNavItemsForRole(userRole);
+  const isStudent = userRole === 'student';
+
   const handleSelect = (id) => {
     onSelectView(id);
     onClose();
@@ -28,7 +31,9 @@ export function Sidebar({ activeView, onSelectView, isOpen, onClose }) {
             </div>
             <div>
               <p className="sidebar__brand-title">EduManage</p>
-              <p className="sidebar__brand-sub">Student Portal</p>
+              <p className="sidebar__brand-sub">
+                {isStudent ? 'Student Portal' : 'Academic Office'}
+              </p>
             </div>
           </div>
           <button
@@ -42,7 +47,7 @@ export function Sidebar({ activeView, onSelectView, isOpen, onClose }) {
         </div>
 
         <nav className="sidebar__nav" aria-label="Main navigation">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeView === item.id;
             return (
@@ -63,8 +68,8 @@ export function Sidebar({ activeView, onSelectView, isOpen, onClose }) {
         </nav>
 
         <div className="sidebar__footer">
-          <p>EduManage Full-Stack</p>
-          <p>Students & Documents</p>
+          <p>{isStudent ? 'Student Portal' : 'EduManage Full-Stack'}</p>
+          <p>{isStudent ? 'Profile & Documents' : 'Students & Documents'}</p>
         </div>
       </aside>
     </>

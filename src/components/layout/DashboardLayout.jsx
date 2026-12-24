@@ -25,6 +25,7 @@ export function DashboardLayout({
       <Sidebar
         activeView={activeView}
         onSelectView={onSelectView}
+        userRole={currentUser?.role || null}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
       />
@@ -34,6 +35,7 @@ export function DashboardLayout({
           subtitle={subtitle}
           searchQuery={searchQuery}
           onSearchChange={onSearchChange}
+          showSearch={currentUser?.role !== 'student'}
           onMenuClick={() => setIsSidebarOpen(true)}
           isSidebarOpen={isSidebarOpen}
           currentUser={currentUser}

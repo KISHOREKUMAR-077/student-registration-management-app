@@ -21,6 +21,7 @@ export function Header({
   subtitle,
   searchQuery = '',
   onSearchChange,
+  showSearch = true,
   onMenuClick,
   isSidebarOpen = false,
   currentUser = null,
@@ -46,28 +47,30 @@ export function Header({
       </div>
 
       <div className="header__right">
-        <div className="header__search">
-          <Search size={16} className="header__search-icon" aria-hidden="true" />
-          <input
-            type="text"
-            inputMode="search"
-            className="header__search-input"
-            placeholder="Search by name, email, or student ID..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange?.(e.target.value)}
-            aria-label="Search students"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              className="header__search-clear"
-              onClick={() => onSearchChange?.('')}
-              aria-label="Clear search"
-            >
-              <X size={14} />
-            </button>
-          )}
-        </div>
+        {showSearch && (
+          <div className="header__search">
+            <Search size={16} className="header__search-icon" aria-hidden="true" />
+            <input
+              type="text"
+              inputMode="search"
+              className="header__search-input"
+              placeholder="Search by name, email, or student ID..."
+              value={searchQuery}
+              onChange={(e) => onSearchChange?.(e.target.value)}
+              aria-label="Search students"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="header__search-clear"
+                onClick={() => onSearchChange?.('')}
+                aria-label="Clear search"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="header__profile">
           {currentUser ? (
@@ -89,7 +92,7 @@ export function Header({
           ) : (
             <Button variant="primary" size="sm" onClick={onOpenLogin}>
               <LogIn size={14} />
-              <span>Admin Sign In</span>
+              <span>Sign In</span>
             </Button>
           )}
         </div>
